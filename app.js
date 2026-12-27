@@ -28,6 +28,8 @@
     bowls:       { label: 'الرؤوس',         full: 'رؤوس وأفواه',        icon: 'bowl' },
     hoses:       { label: 'البرابيش',       full: 'بربيش وخراطيم',      icon: 'hose' },
     charcoal:    { label: 'الفحم',          full: 'فحم',                icon: 'coal' },
+    molasses:    { label: 'المعسل',         full: 'معسل الشيشة',        icon: 'leaf' },
+    flavors:     { label: 'النكهات',        full: 'نكهات المعسل',       icon: 'bottle' },
     hmd_foil:    { label: 'منظمات الحرارة', full: 'منظمات حرارة وفويل', icon: 'heat' },
     bases_glass: { label: 'الزجاجات',       full: 'زجاجات بديلة',       icon: 'bottle' },
     accessories: { label: 'الإكسسوارات',    full: 'إكسسوارات',          icon: 'tools' },
@@ -83,7 +85,8 @@
   };
   var CAT_IMG = {
     hookahs: 'assets/p-hookah-1.jpg', bowls: 'assets/p-bowl-1.jpg', hoses: 'assets/p-hose.jpg',
-    charcoal: 'assets/p-charcoal.jpg', hmd_foil: 'assets/p-hmd.jpg', bases_glass: 'assets/p-base.jpg',
+    charcoal: 'assets/p-charcoal.jpg', molasses: 'assets/promo-upsell.jpg', flavors: 'assets/banner-summer.jpg',
+    hmd_foil: 'assets/p-hmd.jpg', bases_glass: 'assets/p-base.jpg',
     accessories: 'assets/p-accessories.jpg', cleaning: 'assets/p-cleaning.jpg', bags: 'assets/p-bag.jpg'
   };
 
@@ -974,7 +977,14 @@
     { label: 'المستلزمات', cat: 'supplies', cls: 'tile-orange', icon: 'box' },
     { label: 'المعسل', cat: 'molasses', cls: 'tile-green', icon: 'leaf' },
     { label: 'الفحم', cat: 'charcoal', cls: 'tile-blue', icon: 'coal' },
-    { label: 'النكهات', cat: 'flavors', cls: 'tile-violet', icon: 'bottle' }
+    { label: 'النكهات', cat: 'flavors', cls: 'tile-violet', icon: 'bottle' },
+    { label: 'الرؤوس', cat: 'bowls', cls: 'tile-magenta', icon: 'bowl' },
+    { label: 'البرابيش', cat: 'hoses', cls: 'tile-red', icon: 'hose' },
+    { label: 'منظمات الحرارة', cat: 'hmd_foil', cls: 'tile-purple', icon: 'heat' },
+    { label: 'الزجاجات', cat: 'bases_glass', cls: 'tile-orange', icon: 'bottle' },
+    { label: 'الإكسسوارات', cat: 'accessories', cls: 'tile-green', icon: 'tools' },
+    { label: 'التنظيف', cat: 'cleaning', cls: 'tile-blue', icon: 'brush' },
+    { label: 'الشنط', cat: 'bags', cls: 'tile-violet', icon: 'bag' }
   ];
 
   var PBANNER_DEFS = [
@@ -992,8 +1002,7 @@
     var f = state.filter;
     var list = state.products.slice();
     if (f.category === 'offers') list = list.filter(function (p) { return oldPriceOf(p) != null; });
-    else if (f.category === 'supplies') list = list.filter(function (p) { return p.category !== 'hookahs' && p.category !== 'charcoal'; });
-    else if (f.category === 'molasses' || f.category === 'flavors') list = [];
+    else if (f.category === 'supplies') list = list.filter(function (p) { return ['hookahs', 'charcoal', 'molasses', 'flavors'].indexOf(p.category) === -1; });
     else if (f.category !== 'all') list = list.filter(function (p) { return p.category === f.category; });
 
     if (f.brand !== 'all') list = list.filter(function (p) { return p.brand === f.brand; });
@@ -1078,8 +1087,14 @@
       '</div>';
       if (list.length) html += '<div class="product-grid">' + list.map(productCardHTML).join('') + '</div>';
       else {
-        html += '<div class="empty"><div class="empty-ico">' + ic('search') + '</div><b>لا توجد منتجات مطابقة</b>' +
-          '<p>جرّب تعديل كلمة البحث أو التصفية للعثور على ما تريد.</p>' +
+        var emptyTitle = 'لا توجد منتجات مطابقة';
+        var emptyDesc = 'جرّب تعديل كلمة البحث أو التصفية للعثور على ما تريد.';
+        if (!f.q && f.brand === 'all' && f.category !== 'all' && f.category !== 'offers' && f.category !== 'supplies') {
+          emptyTitle = 'لا توجد منتجات في قسم «' + catLabel(f.category) + '» حالياً';
+          emptyDesc = 'سيتم إضافة منتجات هذا القسم قريباً — يمكنك تصفح بقية الأقسام.';
+        }
+        html += '<div class="empty"><div class="empty-ico">' + ic('search') + '</div><b>' + esc(emptyTitle) + '</b>' +
+          '<p>' + esc(emptyDesc) + '</p>' +
           '<button class="btn-primary" type="button" data-action="clear-filters">عرض كل المنتجات</button></div>';
       }
       box.innerHTML = html;
@@ -1088,7 +1103,7 @@
 
     var hookahs = state.products.filter(function (p) { return p.category === 'hookahs'; }).slice(0, 3);
     if (!hookahs.length) hookahs = state.products.slice(0, 3);
-    var supplies = state.products.filter(function (p) { return p.category !== 'hookahs' && p.category !== 'charcoal'; });
+    var supplies = state.products.filter(function (p) { return ['hookahs', 'charcoal', 'molasses', 'flavors'].indexOf(p.category) === -1; });
 
     var out = '';
     if (hookahs.length) {
@@ -2109,19 +2124,6 @@
     openSheet(html, 'quick');
   }
 
-  function openUnavailableSheet(kind) {
-    var isFlavors = kind === 'flavors';
-    var title = isFlavors ? 'قسم النكهات' : 'قسم المعسل';
-    var html = sheetHead(title, '') +
-      '<div class="empty" style="border-style:solid">' +
-        '<div class="empty-ico">' + ic(isFlavors ? 'bottle' : 'leaf') + '</div>' +
-        '<b>' + title + ' غير متوفر حالياً</b>' +
-        '<p>هذا القسم غير مفعّل في المتجر حالياً. يمكنك تصفح الأراكيل والمستلزمات والفحم المتوفرة.</p>' +
-        '<button class="btn-primary" type="button" data-action="quick-go" data-cat="all">تصفح المنتجات المتوفرة</button>' +
-      '</div>';
-    openSheet(html, 'unavailable');
-  }
-
   /* ------------------------------------------------------------------ */
   /*  نافذة الإعدادات ومعلومات المتجر                                    */
   /* ------------------------------------------------------------------ */
@@ -2284,7 +2286,6 @@
 
   function handleTile(cat) {
     if (cat === 'quick') { openQuickLists(); return; }
-    if (cat === 'molasses' || cat === 'flavors') { openUnavailableSheet(cat); return; }
     goCategory(cat);
   }
 

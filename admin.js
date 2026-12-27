@@ -35,8 +35,7 @@
   ];
   var EXTRA_CATS = [
     { id: 'all', full: 'كل المنتجات' }, { id: 'offers', full: 'عروض خاصة' },
-    { id: 'supplies', full: 'المستلزمات' }, { id: 'quick', full: 'قوائم سريعة' },
-    { id: 'molasses', full: 'المعسل' }, { id: 'flavors', full: 'النكهات' }
+    { id: 'supplies', full: 'المستلزمات' }, { id: 'quick', full: 'قوائم سريعة' }
   ];
   var ORDER_STATUS = [
     { v: 'placed', l: 'جديد — تم استلام الطلب' }, { v: 'preparing', l: 'قيد التجهيز' },
@@ -582,7 +581,11 @@
       '</div>' +
       '<div class="sec-box">' +
         '<div class="sec-head"><h3>أزرار الأقسام في صفحة المنتجات</h3>' +
-          '<button class="btn small primary" type="button" data-act="add-prod-tile">+ زر</button></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button class="btn small ghost" type="button" data-act="add-all-cat-tiles">+ بقية الأقسام</button>' +
+            '<button class="btn small primary" type="button" data-act="add-prod-tile">+ زر</button>' +
+          '</div></div>' +
+        '<p class="hint">هذه هي الأزرار الملونة أعلى صفحة المنتجات (الأراكيل، المعسل، الفحم، النكهات...). أسماء الأقسام وأيقوناتها تُعدّل من تبويب «الأقسام»، وهنا يمكنك تغيير اللون أو الترتيب أو إضافة بقية الأقسام كأزرار.</p>' +
         tilesHtml +
       '</div>' +
       '<div class="sec-box">' +
@@ -603,7 +606,8 @@
   /* ---------- CATEGORIES TAB ---------- */
   function renderCategoriesTab() {
     var html = '<div class="toolbar"><button class="btn primary" type="button" data-act="add-category">+ إضافة قسم</button>' +
-      '<span class="count">' + DATA.categories.length + ' قسم</span></div>';
+      '<span class="count">' + DATA.categories.length + ' قسم</span></div>' +
+      '<p class="hint" style="margin-bottom:12px">الأقسام هنا تظهر في نموذج إضافة المنتجات والتصفية وأزرار صفحة المنتجات. عدّل اسم القسم أو أيقونته أو صورته، وأي قسم جديد تضيفه يظهر زرّه في صفحة المنتجات تلقائياً بعد الحفظ.</p>';
     html += DATA.categories.map(function (c, i) {
       return '<div class="edit-card">' +
         '<div class="ec-head"><span>القسم ' + (i + 1) + '</span>' +
@@ -784,7 +788,20 @@
     if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الحفظ...'; }
     var ok = false;
     if (TAB === 'home' || TAB === 'productsPage') ok = await saveKey('content', DATA.content, 'تم حفظ محتوى الصفحة');
-    else if (TAB === 'categories') ok = await saveKey('categories', DATA.categories, 'تم حفظ الأقسام');
+    else if (TAB === 'categories') {
+      var catById = {};
+      DATA.categories.forEach(function (c) { if (c && c.id) catById[String(c.id)] = c; });
+      DATA.content.product_tiles = (DATA.content.product_tiles || []).filter(function (t) {
+        if (!t || !t.cat) return false;
+        return t.cat === 'all' || t.cat === 'offers' || t.cat === 'supplies' || t.cat === 'quick' || !!catById[t.cat];
+      });
+      DATA.content.product_tiles.forEach(function (t) {
+        var c = catById[t.cat];
+        if (c) { if (c.label) t.label = c.label; if (c.icon) t.icon = c.icon; }
+      });
+      ok = await saveKey('categories', DATA.categories, 'تم حفظ الأقسام');
+      if (ok) ok = await saveKey('content', DATA.content, 'تم حفظ الأقسام');
+    }
     else if (TAB === 'coupons') ok = await saveKey('coupons', DATA.coupons, 'تم حفظ الكوبونات');
     else if (TAB === 'settings') ok = await saveKey('settings', DATA.settings, 'تم حفظ الإعدادات');
     if (btn && document.body.contains(btn)) {
@@ -886,19 +903,47 @@
           if (!window.confirm('حذف هذا البانر؟')) break;
           DATA.content.product_banners.splice(i, 1); renderTab(); break;
 
-        case 'add-prod-tile':
-          DATA.content.product_tiles.push({ label: 'قسم جديد', cat: 'all', cls: 'tile-purple', icon: 'box' });
+        case 'add-prod-tile': {
+          var palette = COLORS.map(function (c) { return c.v; });
+          DATA.content.product_tiles = DATA.content.product_tiles || [];
+          DATA.content.product_tiles.push({ label: 'قسم جديد', cat: 'all', cls: palette[DATA.content.product_tiles.length % palette.length], icon: 'box' });
           renderTab(); break;
+        }
+        case 'add-all-cat-tiles': {
+          var pal2 = COLORS.map(function (c) { return c.v; });
+          DATA.content.product_tiles = DATA.content.product_tiles || [];
+          var added = 0;
+          DATA.categories.forEach(function (c) {
+            if (!c || !c.id) return;
+            if (DATA.content.product_tiles.some(function (t) { return t.cat === c.id; })) return;
+            DATA.content.product_tiles.push({ label: c.label || c.full || c.id, cat: c.id, cls: pal2[DATA.content.product_tiles.length % pal2.length], icon: c.icon || 'box' });
+            added++;
+          });
+          renderTab();
+          if (!added) toast('كل الأقسام مضافة كأزرار بالفعل');
+          break;
+        }
         case 'del-prod-tile':
           if (!window.confirm('حذف هذا الزر؟')) break;
           DATA.content.product_tiles.splice(i, 1); renderTab(); break;
 
-        case 'add-category':
-          DATA.categories.push({ id: 'cat' + Date.now().toString(36), label: 'قسم جديد', full: 'قسم جديد', icon: 'box', image: '' });
+        case 'add-category': {
+          var newCatId = 'cat' + Date.now().toString(36);
+          DATA.categories.push({ id: newCatId, label: 'قسم جديد', full: 'قسم جديد', icon: 'box', image: '' });
+          DATA.content.product_tiles = DATA.content.product_tiles || [];
+          var pal3 = COLORS.map(function (c) { return c.v; });
+          if (!DATA.content.product_tiles.some(function (t) { return t.cat === newCatId; })) {
+            DATA.content.product_tiles.push({ label: 'قسم جديد', cat: newCatId, cls: pal3[DATA.content.product_tiles.length % pal3.length], icon: 'box' });
+          }
           renderTab(); break;
-        case 'del-category':
-          if (!window.confirm('حذف هذا القسم؟ المنتجات المرتبطة به ستبقى لكن قد لا تظهر ضمن تصنيف.')) break;
-          DATA.categories.splice(i, 1); renderTab(); break;
+        }
+        case 'del-category': {
+          if (!window.confirm('حذف هذا القسم؟ سيُحذف زرّه من صفحة المنتجات أيضاً، وتبقى المنتجات المرتبطة به بدون تصنيف.')) break;
+          var delCatId = DATA.categories[i] && DATA.categories[i].id;
+          DATA.categories.splice(i, 1);
+          DATA.content.product_tiles = (DATA.content.product_tiles || []).filter(function (t) { return t.cat !== delCatId; });
+          renderTab(); break;
+        }
 
         case 'add-coupon':
           DATA.coupons.push({ code: 'NEW' + (10 + DATA.coupons.length), percent: 10, active: true });
