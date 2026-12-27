@@ -510,6 +510,7 @@
           fld('اللون', 'content.home_tiles.' + i + '.cls', { type: 'select', options: colorOptions() }) +
           fld('الأيقونة', 'content.home_tiles.' + i + '.icon', { type: 'select', options: iconOptions() }) +
         '</div>' +
+        imgFld('صورة الزر (اختياري — إن تُرك فارغاً تُستخدم صورة القسم)', 'content.home_tiles.' + i + '.image') +
       '</div>';
     }).join('') || '<div class="empty-box">لا توجد أزرار — أضف زراً.</div>';
 
@@ -565,6 +566,7 @@
           fld('اللون', 'content.product_tiles.' + i + '.cls', { type: 'select', options: colorOptions() }) +
           fld('الأيقونة', 'content.product_tiles.' + i + '.icon', { type: 'select', options: iconOptions() }) +
         '</div>' +
+        imgFld('صورة الزر (اختياري — إن تُرك فارغاً تُستخدم صورة القسم)', 'content.product_tiles.' + i + '.image') +
       '</div>';
     }).join('') || '<div class="empty-box">لا توجد أزرار — أضف زراً.</div>';
 
@@ -887,7 +889,7 @@
           DATA.content.home_hero.splice(i, 1); renderTab(); break;
 
         case 'add-home-tile':
-          DATA.content.home_tiles.push({ label: 'قسم جديد', cat: 'all', cls: 'tile-purple', icon: 'box' });
+          DATA.content.home_tiles.push({ label: 'قسم جديد', cat: 'all', cls: 'tile-purple', icon: 'box', image: '' });
           renderTab(); break;
         case 'del-home-tile':
           if (!window.confirm('حذف هذا الزر؟')) break;
@@ -903,7 +905,7 @@
         case 'add-prod-tile': {
           var palette = COLORS.map(function (c) { return c.v; });
           DATA.content.product_tiles = DATA.content.product_tiles || [];
-          DATA.content.product_tiles.push({ label: 'قسم جديد', cat: 'all', cls: palette[DATA.content.product_tiles.length % palette.length], icon: 'box' });
+          DATA.content.product_tiles.push({ label: 'قسم جديد', cat: 'all', cls: palette[DATA.content.product_tiles.length % palette.length], icon: 'box', image: '' });
           renderTab(); break;
         }
         case 'del-prod-tile':
@@ -916,7 +918,7 @@
           DATA.content.product_tiles = DATA.content.product_tiles || [];
           var pal3 = COLORS.map(function (c) { return c.v; });
           if (!DATA.content.product_tiles.some(function (t) { return t.cat === newCatId; })) {
-            DATA.content.product_tiles.push({ label: 'قسم جديد', cat: newCatId, cls: pal3[DATA.content.product_tiles.length % pal3.length], icon: 'box' });
+            DATA.content.product_tiles.push({ label: 'قسم جديد', cat: newCatId, cls: pal3[DATA.content.product_tiles.length % pal3.length], icon: 'box', image: '' });
           }
           renderTab(); break;
         }

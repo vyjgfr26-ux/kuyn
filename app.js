@@ -259,6 +259,19 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function tileImage(t) {
+    var own = (t && t.image) ? String(t.image).trim() : '';
+    if (own) return own;
+    if (t && t.cat && CAT_IMG && CAT_IMG[t.cat]) return String(CAT_IMG[t.cat]).trim();
+    return '';
+  }
+  function tileClass(t, extra) {
+    return 'tile ' + (t.cls || 'tile-purple') + (tileImage(t) ? ' has-image' : '') + (extra ? ' ' + extra : '');
+  }
+  function tileStyle(t) {
+    var img = tileImage(t);
+    return img ? ' style="background-image:url(\'' + esc(img.replace(/'/g, '%27')) + '\')"' : '';
+  }
   function $(id) { return document.getElementById(id); }
   function val(id) { var el = $(id); return el ? String(el.value || '').trim() : ''; }
   function fmtNum(n) { return Number(n || 0).toLocaleString('en-US'); }
@@ -947,7 +960,7 @@
 
     var tilesHtml = '<div class="tiles tiles-4">' +
       HOME_TILES.map(function (t) {
-        return '<button class="tile ' + t.cls + '" type="button" data-action="tile" data-cat="' + t.cat + '">' + ic(t.icon) + '<span>' + esc(t.label) + '</span></button>';
+        return '<button class="' + tileClass(t) + '" type="button" data-action="tile" data-cat="' + esc(t.cat) + '"' + tileStyle(t) + '>' + ic(t.icon) + '<span>' + esc(t.label) + '</span></button>';
       }).join('') +
     '</div>';
 
@@ -1041,7 +1054,7 @@
     var tilesHtml = '<div class="tiles tiles-5">' +
       PRODUCT_TILES.map(function (t) {
         var active = f.category === t.cat && !f.q;
-        return '<button class="tile ' + t.cls + (active ? ' active' : '') + '" type="button" data-action="tile" data-cat="' + t.cat + '">' + ic(t.icon) + '<span>' + esc(t.label) + '</span></button>';
+        return '<button class="' + tileClass(t, active ? 'active' : '') + '" type="button" data-action="tile" data-cat="' + esc(t.cat) + '"' + tileStyle(t) + '>' + ic(t.icon) + '<span>' + esc(t.label) + '</span></button>';
       }).join('') +
     '</div>';
 

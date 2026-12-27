@@ -480,6 +480,17 @@ img { max-width: 100%; display: block; }
 .tile-green { background: linear-gradient(160deg, #DFD69E 0%, #C6B96E 52%, #A89A4E 100%); }
 .tile-blue { background: linear-gradient(160deg, #D9B98A 0%, #BC9560 52%, #9A7442 100%); }
 .tile-magenta { background: linear-gradient(160deg, #EDC97A 0%, #D4A84F 52%, #B8862F 100%); }
+.tile.has-image {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: #FFF8EA;
+  text-shadow: 0 1px 6px rgba(18, 11, 6, 0.65);
+}
+.tile.has-image::before {
+  background: linear-gradient(170deg, rgba(36, 26, 18, 0.12) 0%, rgba(36, 26, 18, 0.42) 52%, rgba(36, 26, 18, 0.72) 100%);
+}
+.tile.has-image svg { filter: drop-shadow(0 2px 6px rgba(18, 11, 6, 0.65)); }
 
 /* بطاقات المنتجات */
 .product-row, .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; direction: ltr; }
