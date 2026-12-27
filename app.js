@@ -57,7 +57,10 @@
     age_requirement_note: 'البيع مخصص للبالغين (18+) فقط وفق الأنظمة المحلية.',
     whatsapp_phone_display: '+9647700000000',
     instagram_handle: 'your_store_handle',
-    enable_optional_flavors_category: 'FALSE'
+    enable_optional_flavors_category: 'FALSE',
+    free_delivery_min: '100000',
+    points_goal: '500',
+    points_per_1000: '1'
   };
 
   var DEFAULT_IMGS = {
@@ -77,6 +80,21 @@
     hookahs: 'assets/p-hookah-1.jpg', bowls: 'assets/p-bowl-1.jpg', hoses: 'assets/p-hose.jpg',
     charcoal: 'assets/p-charcoal.jpg', hmd_foil: 'assets/p-hmd.jpg', bases_glass: 'assets/p-base.jpg',
     accessories: 'assets/p-accessories.jpg', cleaning: 'assets/p-cleaning.jpg', bags: 'assets/p-bag.jpg'
+  };
+
+  var CONTENT = {
+    home_latest_title: 'أحدث المنتجات',
+    home_promo: { title: 'تشكيلة نكهات الصيف', sub: 'تجربة منعشة في كل نفس', image: 'assets/banner-summer.jpg', cat: 'offers', cta: 'تسوق الآن' },
+    products_title: 'المنتجات',
+    products_sub: 'كل ما تحتاجه لعالم الأراكيل في مكان واحد',
+    products_promo: { title: 'فحم عالي الجودة', sub: 'اشتعال أطول ونكهة أنقى', image: 'assets/banner-coals.jpg', cat: 'charcoal', cta: 'تسوق الآن' },
+    hookahs_section_title: 'أراكيل مميزة',
+    supplies_section_title: 'مستلزمات مختارة',
+    cart_image: 'assets/account-hookah.jpg',
+    profile_image: 'assets/account-hookah.jpg',
+    loyalty_image: 'assets/loyalty-coins.jpg',
+    loyalty_title: 'نقاط الولاء',
+    loyalty_sub: 'اجمع النقاط واحصل على مكافآت رائعة'
   };
 
   var DEMO_PRODUCTS = [
@@ -506,13 +524,101 @@
     }
   }
 
+  function supabaseBase() { return String(CFG.SUPABASE_URL || '').replace(/\/+$/, ''); }
+  function supabaseKey() { return String(CFG.SUPABASE_ANON_KEY || ''); }
+
+  async function fetchStoreConfig() {
+    var url = supabaseBase(), key = supabaseKey();
+    if (!url || !key) return null;
+    try {
+      var r = await requestJson(url + '/rest/v1/store_config?select=key,value', {
+        headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Accept': 'application/json' }
+      }, 9000);
+      if (!r.ok || !Array.isArray(r.data)) return null;
+      var map = {};
+      r.data.forEach(function (row) { if (row && row.key) map[row.key] = row.value; });
+      return map;
+    } catch (e) { return null; }
+  }
+
+  function applyStoreConfig(map) {
+    if (!map) return false;
+    if (map.settings && typeof map.settings === 'object' && !Array.isArray(map.settings)) {
+      state.settings = buildSettings(map.settings);
+      FREE_DELIVERY_MIN = Math.max(0, Number(state.settings.free_delivery_min) || 0);
+      POINTS_GOAL = Math.max(1, Number(state.settings.points_goal) || 500);
+      POINTS_PER_1000 = Math.max(0, Number(state.settings.points_per_1000) || 1);
+      if (state.account) state.account.goal = POINTS_GOAL;
+    }
+    if (Array.isArray(map.categories) && map.categories.length) {
+      var cats = {}, cimg = {};
+      map.categories.forEach(function (c) {
+        if (!c || !c.id) return;
+        var id = String(c.id).trim();
+        if (!id) return;
+        cats[id] = {
+          label: String(c.label || c.full || id).trim(),
+          full: String(c.full || c.label || id).trim(),
+          icon: String(c.icon || 'box').trim()
+        };
+        if (c.image) cimg[id] = String(c.image).trim();
+      });
+      if (Object.keys(cats).length) { CATS = cats; CAT_IMG = cimg; }
+    }
+    if (Array.isArray(map.products)) state.products = normalizeList(map.products);
+    if (Array.isArray(map.coupons)) {
+      var cps = {};
+      map.coupons.forEach(function (c) {
+        if (!c || !c.code || c.active === false) return;
+        var code = String(c.code).trim().toUpperCase();
+        var pct = Math.max(0, Math.min(100, Number(c.percent) || 0));
+        if (code && pct > 0) cps[code] = pct;
+      });
+      COUPONS = cps;
+    }
+    if (map.content && typeof map.content === 'object' && !Array.isArray(map.content)) {
+      var c = map.content;
+      if (Array.isArray(c.home_hero)) HOME_HERO_DEFS = c.home_hero;
+      if (Array.isArray(c.home_tiles)) HOME_TILES = c.home_tiles;
+      if (Array.isArray(c.product_banners)) PBANNER_DEFS = c.product_banners;
+      if (Array.isArray(c.product_tiles)) PRODUCT_TILES = c.product_tiles;
+      ['home_latest_title', 'products_title', 'products_sub', 'hookahs_section_title', 'supplies_section_title',
+        'cart_image', 'profile_image', 'loyalty_image', 'loyalty_title', 'loyalty_sub'].forEach(function (k) {
+        if (typeof c[k] === 'string' && c[k].trim()) CONTENT[k] = c[k].trim();
+      });
+      ['home_promo', 'products_promo'].forEach(function (k) {
+        if (c[k] && typeof c[k] === 'object') {
+          CONTENT[k] = Object.assign({}, CONTENT[k], {
+            title: c[k].title != null ? String(c[k].title) : CONTENT[k].title,
+            sub: c[k].sub != null ? String(c[k].sub) : CONTENT[k].sub,
+            image: c[k].image ? String(c[k].image) : CONTENT[k].image,
+            cat: c[k].cat ? String(c[k].cat) : CONTENT[k].cat,
+            cta: c[k].cta ? String(c[k].cta) : CONTENT[k].cta
+          });
+        }
+      });
+    }
+    return true;
+  }
+
   async function loadData(opts) {
     opts = opts || {};
     var base = getBase();
     state.base = base;
+
+    var cfgMap = await fetchStoreConfig();
+    if (cfgMap && (Array.isArray(cfgMap.products) || (cfgMap.settings && typeof cfgMap.settings === 'object'))) {
+      applyStoreConfig(cfgMap);
+      state.isLive = true;
+      state.loaded = true;
+      if (opts.notify) toast('تم تحديث بيانات المتجر');
+      return;
+    }
+
     if (!base) {
       state.isLive = false;
-      state.settings = Object.assign({}, DEMO_SETTINGS);
+      state.settings = buildSettings(DEMO_SETTINGS);
+      applyStoreConfig({ settings: DEMO_SETTINGS });
       state.products = normalizeList(DEMO_PRODUCTS);
       state.loaded = true;
       return;
@@ -534,7 +640,8 @@
       if (opts.notify) toast('تم الاتصال الحي مع n8n وGoogle Sheets');
     } catch (err) {
       state.isLive = false;
-      state.settings = Object.assign({}, DEMO_SETTINGS);
+      state.settings = buildSettings(DEMO_SETTINGS);
+      applyStoreConfig({ settings: DEMO_SETTINGS });
       state.products = normalizeList(DEMO_PRODUCTS);
       if (opts.notify) toast('تعذّر الاتصال بـ n8n — تم التبديل لوضع المعاينة');
     }
@@ -567,9 +674,9 @@
     var items = cartItems();
     var subtotal = items.reduce(function (s, it) { return s + priceNow(it.p) * it.qty; }, 0);
     var fee = Number(state.settings.delivery_fee) || 0;
-    var freeDelivery = !state.isLive && subtotal > 0 && subtotal >= FREE_DELIVERY_MIN;
+    var freeDelivery = subtotal > 0 && FREE_DELIVERY_MIN > 0 && subtotal >= FREE_DELIVERY_MIN;
     var delivery = subtotal > 0 ? (freeDelivery ? 0 : fee) : 0;
-    var discount = (state.coupon && !state.isLive) ? Math.round(subtotal * (Number(state.coupon.percent) || 0) / 100) : 0;
+    var discount = state.coupon ? Math.round(subtotal * (Number(state.coupon.percent) || 0) / 100) : 0;
     var total = Math.max(0, subtotal + delivery - discount);
     return { subtotal: subtotal, delivery: delivery, discount: discount, total: total, count: items.length };
   }
@@ -809,7 +916,7 @@
       heroHtml = '<section class="hero" aria-label="عروض مميزة">' +
         slides.map(function (s, i) {
           var old = oldPriceOf(s.p);
-          return '<article class="hero-slide ' + (i === state.heroIdx ? 'active' : '') + '" style="background-image:url(\'' + esc(s.bg) + '\')">' +
+          return '<article class="hero-slide ' + (i === state.heroIdx ? 'active' : '') + '" style="background-image:url(\'' + esc(s.bg || 'assets/hero-home.jpg') + '\')">' +
             '<div class="hero-content">' +
               '<span class="hero-badge">' + esc(s.badge) + '</span>' +
               '<h2 class="hero-title">' + esc(s.title) + '</h2>' +
@@ -837,16 +944,17 @@
     '</div>';
 
     var latest = state.products.slice(0, 3);
-    var latestHtml = '<div class="sec-head"><h2>أحدث المنتجات</h2><button class="link-btn" type="button" data-action="tile" data-cat="all">عرض الكل ' + ic('chevL') + '</button></div>' +
+    var latestHtml = '<div class="sec-head"><h2>' + esc(CONTENT.home_latest_title || 'أحدث المنتجات') + '</h2><button class="link-btn" type="button" data-action="tile" data-cat="all">عرض الكل ' + ic('chevL') + '</button></div>' +
       (latest.length
         ? '<div class="product-row">' + latest.map(productCardHTML).join('') + '</div>'
         : '<div class="empty"><div class="empty-ico">' + ic('box') + '</div><b>لا توجد منتجات حالياً</b><p>سيتم عرض المنتجات فور توفرها في المتجر.</p></div>');
 
-    var summerHtml = '<section class="promo promo-summer" style="background-image:url(\'assets/banner-summer.jpg\')">' +
+    var hp = CONTENT.home_promo || {};
+    var summerHtml = '<section class="promo promo-summer" style="background-image:url(\'' + esc(hp.image || 'assets/banner-summer.jpg') + '\')">' +
       '<div class="promo-content">' +
-        '<h3>تشكيلة نكهات الصيف</h3>' +
-        '<p>تجربة منعشة في كل نفس</p>' +
-        '<button class="promo-cta cta-white" type="button" data-action="tile" data-cat="offers">' + ic('chevR') + '<span>تسوق الآن</span></button>' +
+        '<h3>' + esc(hp.title || '') + '</h3>' +
+        '<p>' + esc(hp.sub || '') + '</p>' +
+        '<button class="promo-cta cta-white" type="button" data-action="tile" data-cat="' + esc(hp.cat || 'offers') + '">' + ic('chevR') + '<span>' + esc(hp.cta || 'تسوق الآن') + '</span></button>' +
       '</div>' +
     '</section>';
 
@@ -944,7 +1052,7 @@
       '<button class="search-clear" type="button" data-action="clear-search" aria-label="مسح البحث">' + ic('x') + '</button>' +
     '</div>';
 
-    var titleHtml = '<div class="page-title"><h1>المنتجات</h1><p>كل ما تحتاجه لعالم الأراكيل في مكان واحد</p></div>';
+    var titleHtml = '<div class="page-title"><h1>' + esc(CONTENT.products_title || 'المنتجات') + '</h1><p>' + esc(CONTENT.products_sub || '') + '</p></div>';
 
     el.innerHTML = titleHtml + searchHtml + bannerHtml + tilesHtml + pillsHtml + '<div id="productResults"></div>' + '<div style="height:8px"></div>';
     renderProductResults();
@@ -979,19 +1087,20 @@
 
     var out = '';
     if (hookahs.length) {
-      out += '<div class="sec-head"><h2>أراكيل مميزة</h2>' +
+      out += '<div class="sec-head"><h2>' + esc(CONTENT.hookahs_section_title || 'أراكيل مميزة') + '</h2>' +
         '<button class="link-btn" type="button" data-action="tile" data-cat="hookahs">عرض الكل ' + ic('chevL') + '</button></div>' +
         '<div class="product-grid">' + hookahs.map(productCardHTML).join('') + '</div>';
     }
-    out += '<section class="promo promo-coals" style="background-image:url(\'assets/banner-coals.jpg\')">' +
+    var pp = CONTENT.products_promo || {};
+    out += '<section class="promo promo-coals" style="background-image:url(\'' + esc(pp.image || 'assets/banner-coals.jpg') + '\')">' +
       '<div class="promo-content">' +
-        '<h3>فحم عالي الجودة</h3>' +
-        '<p>اشتعال أطول ونكهة أنقى</p>' +
-        '<button class="promo-cta cta-pink" type="button" data-action="tile" data-cat="charcoal">' + ic('chevR') + '<span>تسوق الآن</span></button>' +
+        '<h3>' + esc(pp.title || '') + '</h3>' +
+        '<p>' + esc(pp.sub || '') + '</p>' +
+        '<button class="promo-cta cta-pink" type="button" data-action="tile" data-cat="' + esc(pp.cat || 'charcoal') + '">' + ic('chevR') + '<span>' + esc(pp.cta || 'تسوق الآن') + '</span></button>' +
       '</div>' +
     '</section>';
     if (supplies.length) {
-      out += '<div class="sec-head"><h2>مستلزمات مختارة</h2>' +
+      out += '<div class="sec-head"><h2>' + esc(CONTENT.supplies_section_title || 'مستلزمات مختارة') + '</h2>' +
         '<button class="link-btn" type="button" data-action="tile" data-cat="supplies">عرض الكل ' + ic('chevL') + '</button></div>' +
         '<div class="product-grid">' + supplies.map(productCardHTML).join('') + '</div>';
     }
@@ -1007,7 +1116,7 @@
   }
   function cartHeadHTML() {
     return '<div class="cart-head">' +
-      '<div class="cart-flame" style="background-image:url(\'assets/account-hookah.jpg\')"></div>' +
+      '<div class="cart-flame" style="background-image:url(\'' + esc(CONTENT.cart_image || 'assets/account-hookah.jpg') + '\')"></div>' +
       '<div class="cart-title">' +
         '<span class="bag-badge">' + ic('bag2') + '</span>' +
         '<div class="cart-title-text"><h1>سلاتك</h1><p>مراجعة المنتجات وإتمام الطلب</p></div>' +
@@ -1085,7 +1194,7 @@
       '</section>';
     }
 
-    var coupon = (!state.isLive && state.coupon) ? state.coupon : null;
+    var coupon = state.coupon;
     var couponHtml = '<button class="coupon-row ' + (coupon ? 'applied' : '') + '" type="button" data-action="open-coupon">' +
       '<span class="coupon-ico">' + ic('ticket') + '</span>' +
       '<span class="coupon-txt">' +
@@ -1099,7 +1208,7 @@
     var deliveryVal = t.delivery === 0
       ? '<span class="val free">مجاناً</span>'
       : '<span class="val">' + money(t.delivery) + '</span>';
-    var freeNote = (!state.isLive && t.delivery > 0)
+    var freeNote = (t.delivery > 0 && FREE_DELIVERY_MIN > 0)
       ? '<div class="sum-note">' + ic('truck') + '<span>توصيل مجاني للطلبات فوق ' + fmtNum(FREE_DELIVERY_MIN) + ' ' + esc(currency()) + '</span></div>'
       : '';
     var discountRow = t.discount > 0
@@ -1244,7 +1353,7 @@
     var tier = tierOf(pts);
     var contactLine = acc.email || acc.phone || 'أكمل بيانات ملفك الشخصي';
 
-    var profileHtml = '<section class="profile-card" style="background-image:url(\'assets/account-hookah.jpg\')">' +
+    var profileHtml = '<section class="profile-card" style="background-image:url(\'' + esc(CONTENT.profile_image || 'assets/account-hookah.jpg') + '\')">' +
       '<div class="profile-content">' +
         '<h2>' + esc(acc.name || 'زائر') + '</h2>' +
         '<div class="profile-email" dir="ltr">' + esc(contactLine) + '</div>' +
@@ -1258,10 +1367,10 @@
     '</section>';
 
     var loyaltyHtml = '<section class="loyalty-card" data-action="open-loyalty" role="button" tabindex="0" aria-label="نقاط الولاء">' +
-      '<div class="loyalty-coin" style="background-image:url(\'assets/loyalty-coins.jpg\')"></div>' +
+      '<div class="loyalty-coin" style="background-image:url(\'' + esc(CONTENT.loyalty_image || 'assets/loyalty-coins.jpg') + '\')"></div>' +
       '<div class="loyalty-content">' +
-        '<h3>نقاط الولاء</h3>' +
-        '<p>اجمع النقاط واحصل على مكافآت رائعة</p>' +
+        '<h3>' + esc(CONTENT.loyalty_title || 'نقاط الولاء') + '</h3>' +
+        '<p>' + esc(CONTENT.loyalty_sub || '') + '</p>' +
         '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
         '<div class="loyalty-num"><b>' + fmtNum(pts) + '</b> <span>/ ' + fmtNum(goal) + '</span></div>' +
       '</div>' +
@@ -1416,18 +1525,22 @@
   var COUPONS = { ARKILA10: 10, WELCOME15: 15, SUMMER20: 20 };
 
   function openCouponSheet(errMsg) {
-    var live = state.isLive;
     var applied = state.coupon;
+    var codes = Object.keys(COUPONS);
+    var hintHtml = codes.length
+      ? '<div class="form-hint">أكواد متاحة: ' + codes.slice(0, 6).map(function (c) {
+          return '<code>' + esc(c) + '</code> خصم ' + COUPONS[c] + '%';
+        }).join(' · ') + '</div>'
+      : '';
     var html = sheetHead('كوبون الخصم', 'أدخل رمز الكوبون للاستفادة من الخصم') +
       (applied
         ? '<div class="tip-card tip-ok">' + ic('checkCircle') + '<span>الكوبون المفعّل: <b>' + esc(applied.code) + '</b> — خصم ' + applied.percent + '%</span></div>'
         : '') +
-      (live ? '<div class="tip-card">أكواد الخصم غير مدعومة في الوضع المتصل حالياً. يمكنك إتمام الطلب وسيتواصل معك المتجر لتأكيد التفاصيل.</div>' : '') +
       '<div class="field"><label for="couponInput">رمز الكوبون</label>' +
-        '<input id="couponInput" type="text" dir="ltr" placeholder="مثال: ARKILA10" value="' + esc(applied ? applied.code : '') + '" autocomplete="off" />' +
+        '<input id="couponInput" type="text" dir="ltr" placeholder="' + (codes[0] ? 'مثال: ' + esc(codes[0]) : 'رمز الكوبون') + '" value="' + esc(applied ? applied.code : '') + '" autocomplete="off" />' +
       '</div>' +
       '<div class="form-error' + (errMsg ? ' show' : '') + '" id="couponError">' + esc(errMsg || '') + '</div>' +
-      (!live ? '<div class="form-hint">أكواد تجريبية: <code>ARKILA10</code> خصم 10% · <code>WELCOME15</code> خصم 15% · <code>SUMMER20</code> خصم 20%</div>' : '') +
+      hintHtml +
       '<div class="sheet-actions">' +
         '<button class="btn-primary" type="button" data-action="apply-coupon">' + ic('check') + '<span>تطبيق الكوبون</span></button>' +
         (applied
@@ -1436,11 +1549,10 @@
       '</div>';
     openSheet(html, 'coupon');
     var inp = $('couponInput');
-    if (inp && !live) setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) { /* ignore */ } }, 80);
+    if (inp) setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) { /* ignore */ } }, 80);
   }
 
   function applyCoupon() {
-    if (state.isLive) { openCouponSheet('أكواد الخصم غير مدعومة في الوضع المتصل حالياً.'); return; }
     var code = val('couponInput').toUpperCase().replace(/\s+/g, '');
     if (!code) { openCouponSheet('يرجى إدخال رمز الكوبون.'); return; }
     if (!COUPONS[code]) { openCouponSheet('رمز الكوبون غير صحيح أو منتهي الصلاحية.'); return; }
@@ -1479,7 +1591,7 @@
       '</div>' +
       '<div class="field"><label for="coAddress">العنوان بالتفصيل</label><textarea id="coAddress" placeholder="المنطقة، الشارع، أقرب نقطة دالة...">' + esc((defAddr && defAddr.details) || acc.address || '') + '</textarea></div>' +
       '<div class="field"><label for="coNotes">ملاحظات الطلب (اختياري)</label><input id="coNotes" type="text" placeholder="مثال: التوصيل بعد الخامسة مساءً" /></div>' +
-      '<div class="tip-card">' + ic('truck') + ' <span><b>الدفع عند الاستلام</b> — سنتواصل معك هاتفياً لتأكيد الطلب.' + (state.isLive ? ' سيتم إرسال الطلب مباشرة إلى نظام المتجر.' : '') + '</span></div>' +
+      '<div class="tip-card">' + ic('truck') + ' <span><b>الدفع عند الاستلام</b> — سنتواصل معك هاتفياً لتأكيد الطلب. سيتم إرسال الطلب مباشرة إلى إدارة المتجر.</span></div>' +
       '<div class="summary-card" style="margin-top:0">' +
         '<div class="summary-head">' + ic('receipt') + '<b>ملخص الطلب (' + t.count + ' منتج)</b></div>' +
         itemsMini +
@@ -1540,7 +1652,7 @@
     var items = cartItems();
     if (!items.length) { closeSheet(); toast('سلة التسوق فارغة'); return; }
     var t = calcTotals();
-    var couponCode = (!state.isLive && state.coupon) ? state.coupon.code : '';
+    var couponCode = state.coupon ? state.coupon.code : '';
     var btn = $('btnSubmitOrder'), btnTxt = $('coBtnTxt');
     state.submitting = true;
     if (btn) btn.disabled = true;
@@ -1548,7 +1660,44 @@
 
     var order = null;
     try {
-      if (state.isLive) {
+      var sUrl = supabaseBase(), sKey = supabaseKey();
+      var done = false;
+      if (sUrl && sKey) {
+        var sbPayload = {
+          customer_name: name, phone: phone, city: city, address: address, notes: notes,
+          coupon: couponCode || '',
+          items: items.map(function (it) {
+            return {
+              sku: it.p.sku, name: it.p.name, brand: it.p.brand || '', qty: it.qty,
+              unit_price: priceNow(it.p), image: imageOf(it.p)
+            };
+          }),
+          subtotal: t.subtotal, delivery_fee: t.delivery, discount: t.discount, total_amount: t.total, currency: currency()
+        };
+        var sres = await requestJson(sUrl + '/rest/v1/rpc/store_place_order', {
+          method: 'POST',
+          headers: {
+            'apikey': sKey, 'Authorization': 'Bearer ' + sKey,
+            'Content-Type': 'application/json', 'Accept': 'application/json'
+          },
+          body: JSON.stringify({ payload: sbPayload })
+        }, 15000);
+        var sd = sres.data || {};
+        if (sres.ok && sd.ok !== false && sd.order_number != null) {
+          order = finalizeOrder({
+            order_number: String(sd.order_number),
+            status: sd.status || 'placed',
+            subtotal: t.subtotal, delivery_fee: t.delivery, discount: t.discount, total_amount: t.total,
+            currency: sd.currency || currency(),
+            customer_name: name, phone: phone, city: city, address: address, notes: notes,
+            items: items, coupon: couponCode || '', demo: false
+          });
+          done = true;
+        } else {
+          throw new Error(sd.message || sd.error || ('تعذّر إنشاء الطلب (رمز ' + sres.status + ')'));
+        }
+      }
+      if (!done && state.isLive && state.base) {
         var payload = {
           customer_name: name, phone: phone, city: city, address: address, notes: notes,
           items: items.map(function (it) { return { sku: it.p.sku, qty: it.qty }; })
@@ -1562,7 +1711,6 @@
             body: orderBody
           }, 15000);
         } catch (netErr) {
-          // بعض خوادم n8n لا تدعم preflight (OPTIONS) — أعد المحاولة بطلب بسيط text/plain
           r = await requestJson(state.base + '/webhook/website-order', {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'Accept': 'application/json' },
@@ -1584,7 +1732,9 @@
           customer_name: name, phone: phone, city: city, address: address, notes: notes,
           items: items, coupon: '', demo: false
         });
-      } else {
+        done = true;
+      }
+      if (!done) {
         await new Promise(function (res) { setTimeout(res, 650); });
         order = finalizeOrder({
           order_number: nextDemoOrderNumber(), status: 'preparing',
@@ -1893,7 +2043,7 @@
     var pts = Number(acc.points) || 0, goal = Number(acc.goal) || POINTS_GOAL;
     var pct = Math.max(0, Math.min(100, Math.round(pts / goal * 100)));
     var canRedeem = pts >= goal;
-    var html = sheetHead('نقاط الولاء', tierOf(pts) + ' · ' + fmtNum(pts) + ' نقطة') +
+    var html = sheetHead(CONTENT.loyalty_title || 'نقاط الولاء', tierOf(pts) + ' · ' + fmtNum(pts) + ' نقطة') +
       '<div class="loyalty-sheet-top">' +
         '<div class="loyalty-big"><b>' + fmtNum(pts) + '</b><span>نقطة</span></div>' +
         '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
@@ -1916,7 +2066,7 @@
     var goal = Number(state.account.goal) || POINTS_GOAL;
     if ((Number(state.account.points) || 0) < goal) { toast('نقاطك غير كافية بعد'); return; }
     state.account.points = (Number(state.account.points) || 0) - goal;
-    if (!state.isLive) state.coupon = { code: 'LOYAL15', percent: 15 };
+    state.coupon = { code: 'LOYAL15', percent: 15 };
     saveState();
     closeSheet();
     renderAccount();
@@ -1989,19 +2139,14 @@
       return '<div class="info-line"><span class="k">' + r[0] + '</span><span class="v">' + esc(r[1]) + '</span></div>';
     }).join('');
 
-    var html = sheetHead('الإعدادات ومعلومات المتجر', state.isLive ? 'متصل بخادم n8n' : 'وضع المعاينة التجريبي') +
+    var html = sheetHead('الإعدادات ومعلومات المتجر', state.isLive ? 'متصل بقاعدة بيانات المتجر' : 'وضع المعاينة التجريبي') +
       '<div class="conn-box">' +
         '<span class="conn-dot ' + (state.isLive ? 'live' : '') + '"></span>' +
-        '<div><b>' + (state.isLive ? 'الاتصال الحي مع n8n نشط' : 'وضع المعاينة التجريبي') + '</b>' +
-        '<small>' + (state.isLive ? esc(state.base) : 'يعمل التطبيق ببيانات محلية (Products.csv و Settings.csv). أضف رابط n8n للاتصال الحي.') + '</small></div>' +
+        '<div><b>' + (state.isLive ? 'متصل ببيانات المتجر المباشرة' : 'وضع المعاينة التجريبي') + '</b>' +
+        '<small>' + (state.isLive ? 'يتم تحديث المنتجات والأسعار والصور والمحتوى من لوحة التحكم.' : 'يعمل التطبيق ببيانات محلية تجريبية.') + '</small></div>' +
       '</div>' +
-      '<div class="field"><label for="n8nUrl">رابط n8n الأساسي</label>' +
-        '<input id="n8nUrl" type="url" dir="ltr" value="' + esc(curBase) + '" placeholder="https://n8n.yourdomain.com" autocomplete="off" />' +
-      '</div>' +
-      '<div class="form-hint">يتصل التطبيق بـ <code>/webhook/products</code> و <code>/webhook/settings</code> و <code>/webhook/website-order</code>. اتركه فارغاً للعمل بوضع المعاينة.</div>' +
       '<div class="sheet-actions" style="margin-top:0">' +
-        '<button class="btn-primary" type="button" data-action="save-n8n">' + ic('check') + '<span>حفظ والاتصال</span></button>' +
-        '<button class="btn-ghost" type="button" data-action="refresh-data">' + ic('refresh') + '<span>تحديث</span></button>' +
+        '<button class="btn-primary" type="button" data-action="refresh-data">' + ic('refresh') + '<span>تحديث البيانات</span></button>' +
       '</div>' +
       '<div class="acct-section-title" style="margin-top:16px">معلومات المتجر</div>' +
       '<div class="info-list">' + infoRows + '</div>' +
