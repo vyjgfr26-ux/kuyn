@@ -977,14 +977,7 @@
     { label: 'المستلزمات', cat: 'supplies', cls: 'tile-orange', icon: 'box' },
     { label: 'المعسل', cat: 'molasses', cls: 'tile-green', icon: 'leaf' },
     { label: 'الفحم', cat: 'charcoal', cls: 'tile-blue', icon: 'coal' },
-    { label: 'النكهات', cat: 'flavors', cls: 'tile-violet', icon: 'bottle' },
-    { label: 'الرؤوس', cat: 'bowls', cls: 'tile-magenta', icon: 'bowl' },
-    { label: 'البرابيش', cat: 'hoses', cls: 'tile-red', icon: 'hose' },
-    { label: 'منظمات الحرارة', cat: 'hmd_foil', cls: 'tile-purple', icon: 'heat' },
-    { label: 'الزجاجات', cat: 'bases_glass', cls: 'tile-orange', icon: 'bottle' },
-    { label: 'الإكسسوارات', cat: 'accessories', cls: 'tile-green', icon: 'tools' },
-    { label: 'التنظيف', cat: 'cleaning', cls: 'tile-blue', icon: 'brush' },
-    { label: 'الشنط', cat: 'bags', cls: 'tile-violet', icon: 'bag' }
+    { label: 'النكهات', cat: 'flavors', cls: 'tile-violet', icon: 'bottle' }
   ];
 
   var PBANNER_DEFS = [

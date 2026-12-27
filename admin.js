@@ -581,11 +581,8 @@
       '</div>' +
       '<div class="sec-box">' +
         '<div class="sec-head"><h3>أزرار الأقسام في صفحة المنتجات</h3>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-            '<button class="btn small ghost" type="button" data-act="add-all-cat-tiles">+ بقية الأقسام</button>' +
-            '<button class="btn small primary" type="button" data-act="add-prod-tile">+ زر</button>' +
-          '</div></div>' +
-        '<p class="hint">هذه هي الأزرار الملونة أعلى صفحة المنتجات (الأراكيل، المعسل، الفحم، النكهات...). أسماء الأقسام وأيقوناتها تُعدّل من تبويب «الأقسام»، وهنا يمكنك تغيير اللون أو الترتيب أو إضافة بقية الأقسام كأزرار.</p>' +
+          '<button class="btn small primary" type="button" data-act="add-prod-tile">+ زر</button></div>' +
+        '<p class="hint">هذه هي الأزرار الملونة أعلى صفحة المنتجات (الأراكيل، المستلزمات، المعسل، الفحم، النكهات). أسماء الأقسام وأيقوناتها تُعدّل من تبويب «الأقسام»، وهنا يمكنك تغيير اللون أو الحذف أو إضافة زر.</p>' +
         tilesHtml +
       '</div>' +
       '<div class="sec-box">' +
@@ -908,20 +905,6 @@
           DATA.content.product_tiles = DATA.content.product_tiles || [];
           DATA.content.product_tiles.push({ label: 'قسم جديد', cat: 'all', cls: palette[DATA.content.product_tiles.length % palette.length], icon: 'box' });
           renderTab(); break;
-        }
-        case 'add-all-cat-tiles': {
-          var pal2 = COLORS.map(function (c) { return c.v; });
-          DATA.content.product_tiles = DATA.content.product_tiles || [];
-          var added = 0;
-          DATA.categories.forEach(function (c) {
-            if (!c || !c.id) return;
-            if (DATA.content.product_tiles.some(function (t) { return t.cat === c.id; })) return;
-            DATA.content.product_tiles.push({ label: c.label || c.full || c.id, cat: c.id, cls: pal2[DATA.content.product_tiles.length % pal2.length], icon: c.icon || 'box' });
-            added++;
-          });
-          renderTab();
-          if (!added) toast('كل الأقسام مضافة كأزرار بالفعل');
-          break;
         }
         case 'del-prod-tile':
           if (!window.confirm('حذف هذا الزر؟')) break;
