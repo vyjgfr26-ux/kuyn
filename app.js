@@ -1835,7 +1835,7 @@
     '</div>';
 
     var badge = isDone
-      ? '<span class="status-check"' + (cancelled ? ' style="background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 0 12px rgba(239,68,68,.4)"' : '') + '>' + ic(cancelled ? 'x' : 'check') + '</span>'
+      ? '<span class="status-check"' + (cancelled ? ' style="background:linear-gradient(135deg,#E06A5E,#B83A2D);box-shadow:0 0 12px rgba(184,58,45,.35)"' : '') + '>' + ic(cancelled ? 'x' : 'check') + '</span>'
       : '<span class="status-dot"></span>';
     var statusBox = '<div class="od-status">' +
       '<div class="order-status">' + badge + '<b>' + meta.label + '</b></div>' +
@@ -1921,7 +1921,7 @@
       '<div class="sheet-actions">' +
         '<button class="btn-primary" type="button" data-action="save-address" data-id="' + esc(editing ? editing.id : '') + '">' + ic('check') + '<span>حفظ العنوان</span></button>' +
         (editing
-          ? '<button class="btn-ghost" type="button" data-action="delete-address" data-id="' + esc(editing.id) + '" style="color:#ff9c9c;border-color:rgba(240,68,68,.28)">حذف</button>'
+          ? '<button class="btn-ghost" type="button" data-action="delete-address" data-id="' + esc(editing.id) + '" style="color:#A32A1E;border-color:rgba(184,58,45,.32)">حذف</button>'
           : '<button class="btn-ghost" type="button" data-action="close-sheet">إلغاء</button>') +
       '</div>';
     openSheet(html, 'address');
@@ -1996,7 +1996,7 @@
       '<div class="sheet-actions">' +
         '<button class="btn-primary" type="button" data-action="save-payment" data-id="' + esc(editing ? editing.id : '') + '">' + ic('check') + '<span>حفظ البطاقة</span></button>' +
         (editing
-          ? '<button class="btn-ghost" type="button" data-action="delete-payment" data-id="' + esc(editing.id) + '" style="color:#ff9c9c;border-color:rgba(240,68,68,.28)">حذف</button>'
+          ? '<button class="btn-ghost" type="button" data-action="delete-payment" data-id="' + esc(editing.id) + '" style="color:#A32A1E;border-color:rgba(184,58,45,.32)">حذف</button>'
           : '<button class="btn-ghost" type="button" data-action="close-sheet">إلغاء</button>') +
       '</div>';
     openSheet(html, 'payment');

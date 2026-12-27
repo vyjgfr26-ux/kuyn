@@ -29,9 +29,9 @@
     'bolt', 'box', 'flame', 'hookah', 'leaf', 'coal', 'bottle', 'heat', 'bowl', 'hose', 'tools', 'brush', 'duffel',
     'coins', 'gift', 'filter', 'tag', 'sort', 'info', 'crown', 'checkCircle'];
   var COLORS = [
-    { v: 'tile-purple', l: 'بنفسجي' }, { v: 'tile-orange', l: 'برتقالي' }, { v: 'tile-green', l: 'أخضر' },
-    { v: 'tile-blue', l: 'أزرق' }, { v: 'tile-violet', l: 'بنفسجي فاتح' }, { v: 'tile-magenta', l: 'وردي' },
-    { v: 'tile-red', l: 'أحمر' }
+    { v: 'tile-purple', l: 'ذهبي كلاسيكي' }, { v: 'tile-orange', l: 'نحاسي دافئ' }, { v: 'tile-green', l: 'شامبانيا زيتوني' },
+    { v: 'tile-blue', l: 'برونزي عتيق' }, { v: 'tile-violet', l: 'شامبانيا فاتح' }, { v: 'tile-magenta', l: 'عسلي ذهبي' },
+    { v: 'tile-red', l: 'ذهب وردي' }
   ];
   var EXTRA_CATS = [
     { id: 'all', full: 'كل المنتجات' }, { id: 'offers', full: 'عروض خاصة' },
@@ -332,7 +332,7 @@
           '<div class="thumb" style="background-image:url(\'' + esc(p.image_url || '') + '\')"></div>' +
           '<div class="grow"><b>' + esc(p.name || 'بدون اسم') + '</b>' +
             '<small>' + esc(p.sku || '') + (p.brand ? ' · ' + esc(p.brand) : '') + '</small>' +
-            '<small class="price">' + fmtMoney(price) + ' د.ع · المخزون: ' + (Number(p.stock) || 0) + (hidden ? ' · <span style="color:#ff8a8a">مخفي</span>' : '') + '</small>' +
+            '<small class="price">' + fmtMoney(price) + ' د.ع · المخزون: ' + (Number(p.stock) || 0) + (hidden ? ' · <span style="color:#A32A1E">مخفي</span>' : '') + '</small>' +
           '</div>' +
           '<div class="row-actions">' +
             '<button type="button" data-act="edit-product" data-i="' + i + '">تعديل</button>' +
@@ -754,7 +754,7 @@
             '<b>الإجمالي: ' + fmtMoney(o.total_amount) + ' ' + esc(o.currency || 'د.ع') + '</b>' +
             '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
               '<select class="order-status" data-order-id="' + esc(o.id) + '">' + opts + '</select>' +
-              '<button class="row-actions" type="button" data-act="del-order" data-id="' + esc(o.id) + '" style="border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.1);color:#ff8a8a;padding:7px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer">حذف</button>' +
+              '<button class="row-actions" type="button" data-act="del-order" data-id="' + esc(o.id) + '" style="border:1px solid rgba(184,58,45,.35);background:rgba(184,58,45,.08);color:#A32A1E;padding:7px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer">حذف</button>' +
             '</div>' +
           '</div>' +
         '</div>';
