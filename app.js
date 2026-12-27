@@ -2162,6 +2162,7 @@
         '</div>'
         : '') +
       '<button class="btn-primary btn-block" type="button" data-action="install-app" style="margin-bottom:8px">' + ic('box') + '<span>تثبيت التطبيق على جهازك</span></button>' +
+      '<a class="btn-ghost btn-block" href="downloads/dar-arkila-store.apk" download style="margin-bottom:8px;text-decoration:none">' + ic('box') + '<span>تحميل تطبيق الأندرويد (APK)</span></a>' +
       '<div class="form-hint" style="text-align:center;margin:-2px 0 14px">إذا لم تظهر نافذة التثبيت: افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».</div>' +
       '<button class="danger-link" type="button" data-action="reset-demo">' + ic('trash') + '<span>مسح البيانات المحلية وإعادة التعيين</span></button>' +
       '<div class="form-hint" style="text-align:center;margin-top:10px">' + esc(s.store_name || 'دار الأركيلة') + ' · ' + (state.isLive ? 'الوضع الحي' : 'وضع المعاينة') + ' · البيع للبالغين 18+</div>';

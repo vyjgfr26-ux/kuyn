@@ -673,6 +673,11 @@
         '</div>' +
         sfield('تفعيل قسم النكهات (اختياري)', 'enable_optional_flavors_category', { type: 'select', options: [{ v: 'FALSE', l: 'معطّل' }, { v: 'TRUE', l: 'مفعّل' }] }) +
       '</div>' +
+      '<div class="sec-box">' +
+        '<h3>تطبيق الإدارة للأندرويد</h3>' +
+        '<p class="hint">ثبّت لوحة التحكم كتطبيق مستقل على جوالك.</p>' +
+        '<a class="btn ghost block" href="downloads/dar-arkila-admin.apk" download style="text-decoration:none">تحميل تطبيق الإدارة (APK)</a>' +
+      '</div>' +
       '<div class="sec-box pwd-box">' +
         '<h3>الحساب وكلمة المرور</h3>' +
         '<p class="hint">البريد: <b dir="ltr">' + ADMIN_EMAIL + '</b></p>' +
