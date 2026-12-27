@@ -13,7 +13,12 @@
   var CFG = window.STORE_CONFIG || {};
   var LS_KEY = 'dar_arkila_store_v1';
   var LS_N8N = 'dar_arkila_n8n_base';
-  var FREE_DELIVERY_MIN = 100000; // توصيل مجاني في وضع المعاينة للطلبات فوق هذا المبلغ
+  var installPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installPrompt = e;
+  });
+  var FREE_DELIVERY_MIN = 100000; // توصيل مجاني للطلبات فوق هذا المبلغ
   var POINTS_PER_1000 = 1;        // نقطة ولاء لكل 1000 د.ع
   var POINTS_GOAL = 500;          // هدف نقاط الولاء لاستبدال المكافأة
   var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -2156,6 +2161,8 @@
           (ig ? '<a class="contact-btn ig" href="' + esc(ig) + '" target="_blank" rel="noopener">' + ic('instagram') + '<span>إنستغرام</span></a>' : '') +
         '</div>'
         : '') +
+      '<button class="btn-primary btn-block" type="button" data-action="install-app" style="margin-bottom:8px">' + ic('box') + '<span>تثبيت التطبيق على جهازك</span></button>' +
+      '<div class="form-hint" style="text-align:center;margin:-2px 0 14px">إذا لم تظهر نافذة التثبيت: افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».</div>' +
       '<button class="danger-link" type="button" data-action="reset-demo">' + ic('trash') + '<span>مسح البيانات المحلية وإعادة التعيين</span></button>' +
       '<div class="form-hint" style="text-align:center;margin-top:10px">' + esc(s.store_name || 'دار الأركيلة') + ' · ' + (state.isLive ? 'الوضع الحي' : 'وضع المعاينة') + ' · البيع للبالغين 18+</div>';
     openSheet(html, 'settings');
@@ -2562,6 +2569,17 @@
 
       case 'save-n8n':
         saveN8n();
+        break;
+
+      case 'install-app':
+        if (installPrompt) {
+          installPrompt.prompt();
+          try {
+            installPrompt.userChoice.then(function () { installPrompt = null; }).catch(function () {});
+          } catch (e) { installPrompt = null; }
+        } else {
+          toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»');
+        }
         break;
 
       case 'refresh-data':

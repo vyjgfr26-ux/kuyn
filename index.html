@@ -6,7 +6,22 @@
   <meta name="theme-color" content="#0b0919" />
   <meta name="description" content="دار الأركيلة — متجر الأراكيل ومستلزماتها. تصفح المنتجات، أضف إلى السلة، وتتبع طلبك لحظة بلحظة." />
   <title>دار الأركيلة | الأراكيل والمستلزمات</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="دار الأركيلة" />
   <link rel="stylesheet" href="styles.css" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
 </head>
 <body>
   <div class="app" id="app">
